@@ -1,6 +1,7 @@
 import { patch } from "@web/core/utils/patch";
 import { PosOrder } from "@point_of_sale/app/models/pos_order";
 import { PosOrderLineRefund } from "@point_of_sale/app/models/pos_order_line_refund";
+import { PosOrderline } from "@point_of_sale/app/models/pos_order_line";
 
 /**
  * Refunds offline. The ticket screen keeps the lines to refund in the refunded order's
@@ -35,5 +36,22 @@ patch(PosOrder.prototype, {
                 detail instanceof PosOrderLineRefund ? detail : new PosOrderLineRefund(detail, this.models);
         }
         this.uiState.lineToRefund = lineToRefund;
+    },
+});
+
+/**
+ * Refunding an order paid offline: its lines only have local ids ("pos.order.line_24") and
+ * Odoo sends the refund line's refunded_orderline_id as the number in it (24), which is some
+ * other, unrelated line on the server (another shop's: "top-secret records", and the refund
+ * never syncs). Send the original line's uuid too; the server links the refund by it.
+ */
+patch(PosOrderline.prototype, {
+    serialize(options = {}) {
+        const data = super.serialize(...arguments);
+        const refunded = this.refunded_orderline_id;
+        if (options.orm && refunded?.uuid) {
+            data.dl_refunded_line_uuid = refunded.uuid;
+        }
+        return data;
     },
 });

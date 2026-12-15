@@ -22,7 +22,52 @@ class PosOrder(models.Model):
         """
         for order in orders:
             self._dl_fix_deleted_session(order)
+            self._dl_fix_refunded_lines(order)
         return super().sync_from_ui(orders)
+
+    @api.model
+    def _dl_fix_refunded_lines(self, order):
+        """Refund of an order paid offline: the device sends the local id of the refunded line
+        ("pos.order.line_24" -> 24), which on the server is some other, unrelated line, often of
+        another company ("top-secret records" at every try, the refund never syncs).
+
+        The POS also sends the refunded line's uuid (dl_refunded_line_uuid): link by uuid. Without
+        it (orders made before this fix), keep the id only if it really looks like the original:
+        same product, same company, sold before the refund. Otherwise the refund is saved without
+        the link rather than not at all.
+        """
+        Line = self.env['pos.order.line'].sudo()
+        company = False
+        if order.get('session_id'):
+            company = self.env['pos.session'].sudo().browse(order['session_id']).exists().config_id.company_id
+        for command in order.get('lines') or []:
+            if not (isinstance(command, (list, tuple)) and len(command) == 3 and command[0] in (0, 1)
+                    and isinstance(command[2], dict)):
+                continue
+            vals = command[2]
+            line_uuid = vals.pop('dl_refunded_line_uuid', False)
+            refunded_id = vals.get('refunded_orderline_id')
+            if not refunded_id and not line_uuid:
+                continue
+            refunded = Line.browse()
+            if line_uuid:
+                refunded = Line.search([('uuid', '=', line_uuid)], limit=1)
+            if not refunded and refunded_id:
+                candidate = Line.browse(refunded_id).exists()
+                if (candidate and candidate.product_id.id == vals.get('product_id')
+                        and (not company or candidate.company_id == company)
+                        and (not order.get('date_order') or str(candidate.order_id.date_order) <= str(order['date_order']))):
+                    refunded = candidate
+            if refunded and company and refunded.company_id != company:
+                refunded = Line.browse()
+            if refunded.id != refunded_id:
+                _logger.warning(
+                    "Order %s: refund line %s pointed to order line %s; %s",
+                    order.get('name'), vals.get('uuid'), refunded_id,
+                    f"linked to order line {refunded.id} ({refunded.order_id.pos_reference})" if refunded
+                    else "the original line isn't on the server, saved without the link",
+                )
+            vals['refunded_orderline_id'] = refunded.id or False
 
     @api.model
     def _dl_fix_deleted_session(self, order):
