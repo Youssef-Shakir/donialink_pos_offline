@@ -225,3 +225,39 @@ msgstr "طلبات لم تُرسل بعد"
 #, python-format
 msgid "%s orders are not on the server yet. Close the register after they are sent (Offline & sync → Sync now)."
 msgstr "%s طلبات لم تصل إلى الخادم بعد. أغلق الصندوق بعد إرسالها (العمل دون اتصال والمزامنة ← مزامنة الآن)."
+
+#. module: donialink_pos_offline
+#. odoo-javascript
+#: code:addons/donialink_pos_offline/static/src/cash_move.js:0
+msgid "Cash in/out needs internet"
+msgstr "الإدخال/الإخراج النقدي يتطلب اتصالاً بالإنترنت"
+
+#. module: donialink_pos_offline
+#. odoo-javascript
+#: code:addons/donialink_pos_offline/static/src/cash_move.js:0
+msgid "The Odoo server can't be reached, so this cash in/out was NOT recorded. Do it again when the connection is back."
+msgstr "لا يمكن الوصول إلى خادم أودو، لذلك لم يتم تسجيل هذا الإدخال/الإخراج النقدي. أعد تسجيله عند عودة الاتصال."
+
+#. module: donialink_pos_offline
+#. odoo-javascript
+#: code:addons/donialink_pos_offline/static/src/cash_move.js:0
+msgid "Cash in/out not confirmed"
+msgstr "لم يتم تأكيد الإدخال/الإخراج النقدي"
+
+#. module: donialink_pos_offline
+#. odoo-javascript
+#: code:addons/donialink_pos_offline/static/src/cash_move.js:0
+msgid "The connection dropped while sending this cash in/out. When the connection is back, check the cash in/out list of this session before doing it again."
+msgstr "انقطع الاتصال أثناء إرسال هذا الإدخال/الإخراج النقدي. عند عودة الاتصال، راجع قائمة الإدخال/الإخراج النقدي لهذه الجلسة قبل تسجيله مرة أخرى."
+
+#. module: donialink_pos_offline
+#. odoo-javascript
+#: code:addons/donialink_pos_offline/static/src/offline_monitor.js:0
+msgid "Changes not sent yet"
+msgstr "تغييرات لم تُرسل بعد"
+
+#. module: donialink_pos_offline
+#. odoo-javascript
+#: code:addons/donialink_pos_offline/static/src/offline_monitor.js:0
+msgid "%s changes made offline are not on the server yet. Close the register after they are sent (Offline & sync → Sync now)."
+msgstr "%s تغييرات أُجريت دون اتصال لم تصل إلى الخادم بعد. أغلق الصندوق بعد إرسالها (العمل دون اتصال والمزامنة ← مزامنة الآن)."

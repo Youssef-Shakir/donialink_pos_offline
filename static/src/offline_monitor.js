@@ -350,6 +350,13 @@ export class OfflineMonitor {
         }
         this.setOnline();
         await this.sync();
+        if (this.otherPending) {
+            this.alert(
+                _t("Changes not sent yet"),
+                _t("%s changes made offline are not on the server yet. Close the register after they are sent (Offline & sync → Sync now).", this.otherPending)
+            );
+            return false;
+        }
         if (this.waiting) {
             this.alert(
                 _t("Orders not sent yet"),
