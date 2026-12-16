@@ -281,6 +281,7 @@ export class OfflineMonitor {
                 this.pos.addPendingOrder(paid.map((o) => o.id)); // make sure Odoo sends every one
             }
             await this.pos.pushOrderMutex.exec(() => this.pos.syncAllOrders());
+            await this.sendLeftOrders();
             await this.sendSafeCopies();
             await this.refreshSafeCount();
             if (this.waiting) {
@@ -296,6 +297,30 @@ export class OfflineMonitor {
         } finally {
             this.syncing = false;
             this.render();
+        }
+    }
+
+    /**
+     * Paid orders Odoo's own sync left on the device, one by one. Odoo skips a paid order without
+     * lines (hasItemsOrPayLater) and an order still marked as "being sent" by a request that never
+     * finished (syncingOrders), so such an order waited forever and blocked closing. Sending an
+     * order again is harmless: the server finds it by uuid and answers with the order it has, which
+     * gives it its server id here.
+     */
+    async sendLeftOrders() {
+        for (const order of unsyncedPaid(this.pos)) {
+            this.pos.syncingOrders?.delete(order.id);
+            try {
+                await this.pos.pushOrderMutex.exec(() =>
+                    this.pos.syncAllOrders({ orders: [order], throw: true })
+                );
+            } catch (e) {
+                if (e instanceof ConnectionLostError) {
+                    throw e;
+                }
+                this.lastError = `${order.pos_reference || order.name}: ${errorText(e)}`;
+                console.error("DoniaLink offline: order not accepted by the server", order, e);
+            }
         }
     }
 
@@ -481,7 +506,9 @@ export class OfflineMonitor {
             ? _t("Online")
             : _t("Not reachable (working offline)");
         this.vServer.className = "dl-off-value " + (online ? "dl-ok" : "dl-bad");
-        this.vPending.textContent = String(this.pending);
+        const names = unsyncedPaid(this.pos).map((o) => o.pos_reference || o.name).filter(Boolean);
+        this.vPending.textContent =
+            String(this.pending) + (names.length ? ` (${names.slice(0, 5).join(", ")}${names.length > 5 ? "…" : ""})` : "");
         this.vPending.className = "dl-off-value " + (this.pending ? "dl-bad" : "dl-ok");
         this.vSafe.textContent = String(this.safeCount);
         this.vOther.textContent = String(other);
